@@ -6,6 +6,7 @@ import argparse
 import asyncio
 import logging
 import platform
+import signal
 from functools import partial
 from pathlib import Path
 
@@ -153,18 +154,49 @@ async def main(argv: list[str] | None = None) -> None:
             _LOGGER.info("Registered Zeroconf service %r on port %s", args.zeroconf, port)
 
     _LOGGER.info("Ready and listening on %s", args.uri)
-    await server.run(
-        partial(
-            Asr4AllEventHandler,
-            model,
-            model_name,
-            session_semaphore=session_semaphore,
+    server_task = asyncio.create_task(
+        server.run(
+            partial(
+                Asr4AllEventHandler,
+                model,
+                model_name,
+                session_semaphore=session_semaphore,
+            )
         )
     )
 
+    loop = asyncio.get_running_loop()
+
+    def _handle_signal(sig: signal.Signals) -> None:
+        _LOGGER.info("Received %s, shutting down...", sig.name)
+        if not server_task.done():
+            server_task.cancel()
+
+    for sig in (signal.SIGTERM, signal.SIGINT):
+        try:
+            loop.add_signal_handler(sig, _handle_signal, sig)
+        except NotImplementedError:
+            pass
+
+    try:
+        await server_task
+    except asyncio.CancelledError:
+        pass
+    finally:
+        stop_fn = getattr(server, "stop", None)
+        if callable(stop_fn):
+            try:
+                await stop_fn()
+            except Exception:
+                _LOGGER.debug("Error stopping Wyoming server", exc_info=True)
+        _LOGGER.info("Shutdown complete")
+
 
 def run() -> None:
-    asyncio.run(main())
+    try:
+        asyncio.run(main())
+    except KeyboardInterrupt:
+        pass
 
 
 if __name__ == "__main__":

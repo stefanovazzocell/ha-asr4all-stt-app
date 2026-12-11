@@ -1,5 +1,5 @@
 ---
-version: "0.1.1"
+version: "0.1.2"
 slug: asr4all
 name: asr4all Speech-to-Text
 description: Fast, streaming on-device speech-to-text with FUTO asr4all

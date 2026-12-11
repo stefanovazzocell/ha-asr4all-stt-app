@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-__version__ = "0.1.1"
+__version__ = "0.1.2"
 
 MODELS: dict[str, str] = {
     "asr4all-s": "futo-org/asr4all-s",
