@@ -1,0 +1,36 @@
+---
+configuration:
+  model:
+    name: Model
+    description: |
+      FUTO asr4all English speech-to-text model to use.
+
+      The default `auto` selects `asr4all-s` (~28M params) on ARM devices like
+      Raspberry Pi (`aarch64`) and `asr4all-m` (~56M params) on `amd64`.
+      Missing model files are downloaded once at startup into `/data` and then
+      served strictly offline.
+  streaming_tier:
+    name: Streaming tier
+    description: |
+      Latency/accuracy trade-off for streaming inference.
+
+      `low_latency` (`stream_c16r4`) minimizes response delay, `balanced`
+      (`stream_c64r16`) offers a middle ground, and `high_accuracy`
+      (`stream_c256r32`) uses larger context windows.
+  enable_pcec:
+    name: Enable punctuation & capitalization (PCEC)
+    description: >-
+      Run FUTO's lightweight second-pass model for punctuation, capitalization,
+      and error correction (~6-12% CPU overhead).
+  cpu_threads:
+    name: CPU threads
+    description: >-
+      Number of ONNX Runtime intra-op CPU threads (0 = automatic). Lowering this
+      on a Raspberry Pi can leave headroom for Home Assistant Core.
+  debug_logging:
+    name: Debug logging
+    description: >-
+      Print DEBUG level messages, including per-utterance RTFx and post-stop
+      flush latency, to the add-on log.
+network:
+  10300/tcp: asr4all Wyoming Protocol

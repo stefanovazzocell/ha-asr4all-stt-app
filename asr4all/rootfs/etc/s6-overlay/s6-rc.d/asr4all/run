@@ -1,0 +1,41 @@
+#!/command/with-contenv bashio
+# vim: ft=bash
+# shellcheck shell=bash
+# ==============================================================================
+# Start asr4all Wyoming STT service
+# ==============================================================================
+flags=()
+
+if [ "$(uname -m)" == "x86_64" ]; then
+    missing_flags=()
+    for cpu_flag in sse sse2 pni ssse3 sse4_1 sse4_2 popcnt cx16 lahf_lm; do
+        if ! grep -qw "${cpu_flag}" /proc/cpuinfo; then
+            missing_flags+=("${cpu_flag}")
+        fi
+    done
+    if [ "${#missing_flags[@]}" -gt 0 ]; then
+        bashio::exit.nok "Your CPU does not support x86-64-v2, which NumPy/ONNX Runtime requires (missing: ${missing_flags[*]}). If Home Assistant runs in a virtual machine, change its CPU type to 'host'."
+    fi
+fi
+
+model="$(bashio::config 'model')"
+tier="$(bashio::config 'streaming_tier')"
+cpu_threads="$(bashio::config 'cpu_threads')"
+
+if bashio::config.false 'enable_pcec'; then
+    flags+=('--no-pcec')
+fi
+
+if bashio::config.true 'debug_logging'; then
+    flags+=('--debug')
+fi
+
+mkdir -p /data
+chown -R asr4all:asr4all /data
+
+exec s6-setuidgid asr4all python3 -m wyoming_asr4all \
+    --uri 'tcp://0.0.0.0:10300' \
+    --model "${model}" \
+    --tier "${tier}" \
+    --cpu-threads "${cpu_threads}" \
+    --data-dir /data "${flags[@]}"

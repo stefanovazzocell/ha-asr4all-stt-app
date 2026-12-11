@@ -1,0 +1,31 @@
+---
+version: "0.1.1"
+slug: asr4all
+name: asr4all Speech-to-Text
+description: Fast, streaming on-device speech-to-text with FUTO asr4all
+url: https://github.com/stefanovazzocell/ha-asr4all-stt-app
+arch:
+  - amd64
+  - aarch64
+init: false
+discovery:
+  - wyoming
+backup_exclude:
+  - "asr4all-*"
+  - ".cache"
+options:
+  model: auto
+  streaming_tier: low_latency
+  enable_pcec: true
+  cpu_threads: 0
+  debug_logging: false
+schema:
+  model: list(auto|asr4all-s|asr4all-m|asr4all-l)
+  streaming_tier: list(low_latency|balanced|high_accuracy|stream_c16r4|stream_c32r8|stream_c64r16|stream_c128r24|stream_c256r32|stream_c512r8)
+  enable_pcec: bool
+  cpu_threads: int(0,16)
+  debug_logging: bool
+ports:
+  "10300/tcp": null
+homeassistant: 2023.8.0
+image: ghcr.io/stefanovazzocell/ha-asr4all-stt-app
